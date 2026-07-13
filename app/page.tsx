@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useScroll, useSpring } from 'framer-motion'
 import {
   Mic,
   ArrowRight,
@@ -16,11 +16,50 @@ import {
   Link2,
   Brain,
   FileCode,
-  ChevronRight,
+  Package,
+  Globe,
+  Database,
 } from 'lucide-react'
 
 const B = '#099DFD'
 const BL = '#4DC4FF'
+
+const problems = [
+  {
+    title: 'Hours lost to searching',
+    desc: 'Developers dig through 10 pages to find the one sentence they need. That time compounds across every user, every day.',
+  },
+  {
+    title: 'No follow-up questions',
+    desc: 'Static docs can\'t respond to context. "How do I do X for my use case?" has no answer without a human support ticket.',
+  },
+  {
+    title: 'Voice layer doesn\'t exist',
+    desc: 'Chatbots exist. Voice interfaces for documentation don\'t. No one has built specifically for docs — until now.',
+  },
+  {
+    title: 'Vendor lock-in everywhere',
+    desc: 'Every AI docs tool sends your content to a third party and charges per seat. DocTalk is self-hosted — your docs, your server, your costs.',
+  },
+]
+
+const whatYouGet = [
+  {
+    icon: Server,
+    title: 'Server SDK',
+    desc: 'A Next.js app you deploy once — on Vercel, Railway, Docker, or your own infra. Indexes your docs, handles all voice sessions.',
+  },
+  {
+    icon: Package,
+    title: 'Client SDK',
+    desc: 'doctalk.js — a single zero-dependency vanilla JS file. Drop it into any website with 2 lines of HTML. No framework required.',
+  },
+  {
+    icon: Database,
+    title: 'Your infrastructure',
+    desc: 'Your Agora account, your docs, your data, your costs. Nothing passes through a third party. You own everything.',
+  },
+]
 
 const metrics = [
   { value: '< 500ms', label: 'Voice latency', sub: 'via Agora SD-RTN' },
@@ -51,12 +90,12 @@ const steps = [
 ]
 
 const features = [
-  { icon: Mic, title: 'Voice Conversation', desc: 'Natural voice input and output. Users talk to their docs like they would talk to a person. Sub-500ms latency via Agora SD-RTN.', wide: false },
-  { icon: MessageSquare, title: 'Live Transcript', desc: 'See every word as it\'s spoken in real time via Agora RTM. Perfect for accessibility and transcription records.', wide: false },
-  { icon: Link2, title: 'Related Page Links', desc: 'After each agent response, DocTalk automatically surfaces the top 3 most relevant doc pages as chips in the transcript.', wide: false },
-  { icon: Brain, title: 'Page-Context Retrieval', desc: 'The widget passes the current page title + URL path to the server, which pre-loads relevant docs so answers stay contextual.', wide: false },
-  { icon: Zap, title: 'Zero Dependencies', desc: 'The client widget (doctalk.js) is pure vanilla JavaScript — no framework bloat, no external libraries. Works on any website.', wide: false },
-  { icon: Shield, title: 'Self-Hosted', desc: 'Complete control over your data. Deploy on your own infrastructure. Your docs and conversations never leave your servers.', wide: false },
+  { icon: Mic, title: 'Voice Conversation', desc: 'Natural voice input and output. Users talk to their docs like they would talk to a person. Sub-500ms latency via Agora SD-RTN.' },
+  { icon: MessageSquare, title: 'Live Transcript', desc: 'See every word as it\'s spoken in real time via Agora RTM. Perfect for accessibility and transcription records.' },
+  { icon: Link2, title: 'Related Page Links', desc: 'After each agent response, DocTalk automatically surfaces the top 3 most relevant doc pages as chips in the transcript.' },
+  { icon: Brain, title: 'Page-Context Retrieval', desc: 'The widget passes the current page title + URL path to the server, which pre-loads relevant docs so answers stay contextual.' },
+  { icon: Zap, title: 'Zero-Dependency Widget', desc: 'doctalk.js is pure vanilla JavaScript. One file. No build step. No npm install. Paste 2 lines and it works on any website ever made.' },
+  { icon: Shield, title: 'Self-Hosted', desc: 'Complete control over your data. Deploy on your own infrastructure. Your docs and conversations never leave your servers.' },
 ]
 
 const agoraFeatures = [
@@ -84,9 +123,16 @@ const useCases = [
   { emoji: '🔓', title: 'Open Source Projects', desc: 'Lower the barrier to entry for new contributors. Help them understand your codebase through conversation.' },
 ]
 
-const techStack = [
-  'Agora Conversational AI', 'Next.js', 'MiniSearch', 'Deepgram ASR',
-  'GPT-4o-mini', 'MiniMax TTS', 'Vanilla JavaScript', 'Docker', 'Node.js',
+const techTable = [
+  { layer: 'Voice pipeline', tech: 'Agora Conversational AI Engine' },
+  { layer: 'Real-time transport', tech: 'Agora SD-RTN' },
+  { layer: 'Live transcripts', tech: 'Agora RTM' },
+  { layer: 'Speech-to-text', tech: 'Deepgram nova-3' },
+  { layer: 'LLM', tech: 'GPT-4o-mini (via Agora)' },
+  { layer: 'Text-to-speech', tech: 'MiniMax (via Agora)' },
+  { layer: 'Framework', tech: 'Next.js 15 (App Router)' },
+  { layer: 'Search / RAG', tech: 'MiniSearch (BM25, in-memory)' },
+  { layer: 'Client widget', tech: 'Vanilla JS — zero dependencies' },
 ]
 
 // ── Documentation data ────────────────────────────────────────────────────────
@@ -575,7 +621,7 @@ git push -u origin main`}</code></pre>
   ),
 }
 
-// ── FAQ data ─────────────────────────────────────────────────────────────────
+// ── FAQ ───────────────────────────────────────────────────────────────────────
 
 const faqs = [
   {
@@ -605,6 +651,17 @@ const faqs = [
 ]
 
 // ── helpers ───────────────────────────────────────────────────────────────────
+
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll()
+  const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 30 })
+  return (
+    <motion.div
+      className="fixed top-0 left-0 right-0 z-[60] origin-left h-[2px]"
+      style={{ scaleX, background: `linear-gradient(90deg, ${B}, ${BL})` }}
+    />
+  )
+}
 
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false)
@@ -638,6 +695,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <ScrollProgress />
 
       {/* Aurora background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
@@ -672,12 +730,12 @@ export default function Home() {
               </a>
             ))}
             <a href="https://github.com/anandwana001/doc-talk" target="_blank" rel="noopener noreferrer" className="btn-primary px-5 py-2 text-sm font-display font-bold">
-              GitHub
+              ⭐ Star on GitHub
             </a>
           </div>
           <div className="md:hidden">
             <a href="https://github.com/anandwana001/doc-talk" target="_blank" rel="noopener noreferrer" className="btn-primary px-4 py-2 text-sm">
-              GitHub
+              ⭐ Star
             </a>
           </div>
         </div>
@@ -723,7 +781,7 @@ export default function Home() {
             className="flex flex-col sm:flex-row gap-3 justify-center mb-16"
           >
             <a href="https://github.com/anandwana001/doc-talk" target="_blank" rel="noopener noreferrer" className="btn-primary px-8 py-4 text-base font-display font-bold">
-              View on GitHub <ArrowRight className="w-4 h-4" />
+              ⭐ Star on GitHub <ArrowRight className="w-4 h-4" />
             </a>
             <a href="#docs" className="btn-ghost px-8 py-4 text-base font-display font-bold">
               Read the Docs
@@ -761,7 +819,7 @@ export default function Home() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5 mb-4">
-                    {['Authentication Guide', 'API Reference', 'Quick Start'].map((link, i) => (
+                    {['Authentication Guide', 'API Reference', 'Quick Start'].map((link) => (
                       <span key={link} className="px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1" style={{ background: 'rgba(9,157,253,0.08)', border: '1px solid rgba(9,157,253,0.2)', color: B }}>
                         <FileCode className="w-2.5 h-2.5" /> {link}
                       </span>
@@ -806,6 +864,72 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── WHAT YOU GET ── */}
+      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <p className="section-label mb-5">What you get</p>
+            <h2 className="font-display font-bold text-balance" style={{ fontSize: 'clamp(36px, 5vw, 60px)', color: '#FFFFFF', letterSpacing: '-0.03em' }}>
+              Everything you need.<br />Nothing you don&apos;t.
+            </h2>
+            <p className="text-lg max-w-xl mx-auto mt-4" style={{ color: '#888888' }}>
+              Two SDKs. Your infrastructure. No platform dependency.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {whatYouGet.map((item, i) => {
+              const Icon = item.icon
+              return (
+                <motion.div
+                  key={item.title}
+                  initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -6, boxShadow: `0 20px 40px rgba(9,157,253,0.12)` }}
+                  transition={{ duration: 0.6, delay: i * 0.12 }}
+                  viewport={{ once: true, margin: '-60px' }}
+                  className="glass-card p-8"
+                >
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style={{ background: 'rgba(9,157,253,0.1)', border: '1px solid rgba(9,157,253,0.2)' }}>
+                    <Icon className="w-6 h-6" style={{ color: i === 1 ? BL : B }} />
+                  </div>
+                  <h3 className="font-display font-bold text-xl mb-3" style={{ color: '#FFFFFF' }}>{item.title}</h3>
+                  <p className="text-sm leading-relaxed" style={{ color: '#888888' }}>{item.desc}</p>
+                </motion.div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── PROBLEM ── */}
+      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <p className="section-label mb-5">The problem</p>
+            <h2 className="font-display font-bold text-balance" style={{ fontSize: 'clamp(36px, 5vw, 60px)', color: '#FFFFFF', letterSpacing: '-0.03em' }}>
+              Docs are written for readers.<br />
+              <span className="gradient-text">Your users aren&apos;t reading.</span>
+            </h2>
+          </div>
+          <div className="grid md:grid-cols-2 gap-5">
+            {problems.map((p, i) => (
+              <motion.div
+                key={p.title}
+                initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: i * 0.08 }}
+                viewport={{ once: true, margin: '-60px' }}
+                className="glass-card p-7"
+              >
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="w-1.5 h-1.5 rounded-full flex-shrink-0 mt-2" style={{ background: '#ef4444' }} />
+                  <h4 className="font-display font-bold text-lg" style={{ color: '#FFFFFF' }}>{p.title}</h4>
+                </div>
+                <p className="text-sm leading-relaxed pl-4" style={{ color: '#888888' }}>{p.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── HOW IT WORKS ── */}
       <section id="howworks" className="relative z-10 py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
@@ -840,7 +964,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── FEATURES BENTO ── */}
+      {/* ── FEATURES ── */}
       <section id="features" className="relative z-10 py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-20">
@@ -994,8 +1118,6 @@ export default function Home() {
               Everything you need to know
             </h2>
           </div>
-
-          {/* Tabs */}
           <div className="flex flex-wrap gap-2 mb-8">
             {docsTabs.map(tab => (
               <button
@@ -1011,8 +1133,6 @@ export default function Home() {
               </button>
             ))}
           </div>
-
-          {/* Tab content */}
           <motion.div
             key={activeTab}
             initial={{ opacity: 0, y: 16 }}
@@ -1053,17 +1173,58 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── QUOTE ── */}
+      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto text-center">
+          <motion.blockquote
+            initial={{ opacity: 0, scale: 0.94, y: 30 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            viewport={{ once: true, margin: '-80px' }}
+          >
+            <div className="font-display font-bold mb-8 leading-none select-none" style={{ fontSize: '6rem', color: 'rgba(9,157,253,0.2)', lineHeight: 1 }}>"</div>
+            <p className="font-display font-bold text-balance leading-tight mb-8" style={{ fontSize: 'clamp(24px, 4vw, 38px)', color: '#FFFFFF', letterSpacing: '-0.02em' }}>
+              My users stopped filing &ldquo;where is X?&rdquo; support tickets. They just ask. DocTalk paid for itself in the first week.
+            </p>
+            <cite className="text-sm not-italic" style={{ color: '#888888' }}>
+              — A developer using DocTalk on their docs site
+            </cite>
+          </motion.blockquote>
+        </div>
+      </section>
+
       {/* ── TECH STACK ── */}
-      <section className="relative z-10 py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto text-center">
-          <p className="section-label mb-6">Technology stack</p>
-          <div className="flex flex-wrap gap-3 justify-center">
-            {techStack.map(t => (
-              <span key={t} className="px-4 py-2 rounded-full text-sm font-medium" style={{ background: 'rgba(9,157,253,0.08)', border: '1px solid rgba(9,157,253,0.2)', color: B }}>
-                {t}
-              </span>
-            ))}
+      <section className="relative z-10 py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-12">
+            <p className="section-label mb-5">Technology stack</p>
+            <h2 className="font-display font-bold" style={{ fontSize: 'clamp(32px, 4vw, 48px)', color: '#FFFFFF', letterSpacing: '-0.03em' }}>
+              Built on the right tools
+            </h2>
           </div>
+          <motion.div
+            initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            viewport={{ once: true }}
+            className="glass-card overflow-hidden"
+          >
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(9,157,253,0.12)' }}>
+                  <th className="text-left px-6 py-4 text-xs font-mono tracking-widest" style={{ color: '#555' }}>LAYER</th>
+                  <th className="text-left px-6 py-4 text-xs font-mono tracking-widest" style={{ color: '#555' }}>TECHNOLOGY</th>
+                </tr>
+              </thead>
+              <tbody>
+                {techTable.map((row, i) => (
+                  <tr key={row.layer} style={{ borderBottom: i < techTable.length - 1 ? '1px solid rgba(9,157,253,0.07)' : 'none' }}>
+                    <td className="px-6 py-4 text-sm" style={{ color: '#888' }}>{row.layer}</td>
+                    <td className="px-6 py-4 text-sm font-medium" style={{ color: i % 2 === 0 ? B : BL }}>{row.tech}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </motion.div>
         </div>
       </section>
 
@@ -1099,9 +1260,52 @@ export default function Home() {
             <p className="text-lg" style={{ color: '#888888' }}>
               Open source. Self-hosted. Powered by Agora Conversational AI.
             </p>
+
+            {/* Community cards */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3, duration: 0.5 }} viewport={{ once: true }}
+              className="grid sm:grid-cols-2 gap-4 pt-2"
+            >
+              <a href="https://discord.gg/QfgBCvuX4d" target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-4 p-5 rounded-xl text-left transition-all"
+                style={{ background: 'rgba(88,101,242,0.08)', border: '1px solid rgba(88,101,242,0.25)' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(88,101,242,0.15)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(88,101,242,0.5)' }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(88,101,242,0.08)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(88,101,242,0.25)' }}
+              >
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(88,101,242,0.15)' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#5865F2">
+                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.001.022.012.043.03.056a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-sm font-semibold mb-0.5" style={{ color: '#FFFFFF' }}>Join Discord</div>
+                  <div className="text-xs" style={{ color: '#888888' }}>Get help and stay up to date</div>
+                </div>
+                <ArrowRight className="w-4 h-4 ml-auto flex-shrink-0" style={{ color: '#5865F2' }} />
+              </a>
+              <a href="https://x.com/AgoraIO" target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-4 p-5 rounded-xl text-left transition-all"
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.2)' }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.1)' }}
+              >
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.259 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-sm font-semibold mb-0.5" style={{ color: '#FFFFFF' }}>Follow @AgoraIO on X</div>
+                  <div className="text-xs" style={{ color: '#888888' }}>Release announcements & updates</div>
+                </div>
+                <ArrowRight className="w-4 h-4 ml-auto flex-shrink-0" style={{ color: '#888888' }} />
+              </a>
+            </motion.div>
+
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
               <a href="https://github.com/anandwana001/doc-talk" target="_blank" rel="noopener noreferrer" className="btn-primary px-10 py-4 text-base font-display font-bold">
-                View on GitHub <ArrowRight className="w-4 h-4" />
+                ⭐ Star on GitHub <ArrowRight className="w-4 h-4" />
               </a>
               <a href="https://console.agora.io" target="_blank" rel="noopener noreferrer" className="btn-ghost px-10 py-4 text-base font-display font-bold">
                 Get Free Agora Account
@@ -1131,6 +1335,7 @@ export default function Home() {
                 { label: 'GitHub', href: 'https://github.com/anandwana001/doc-talk' },
                 { label: 'Issues', href: 'https://github.com/anandwana001/doc-talk/issues' },
                 { label: 'MIT License', href: 'https://github.com/anandwana001/doc-talk/blob/main/LICENSE' },
+                { label: 'Discord', href: 'https://discord.gg/QfgBCvuX4d' },
                 { label: 'Agora Console', href: 'https://console.agora.io' },
               ].map(link => (
                 <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="transition-colors" style={{ color: '#555555' }}
